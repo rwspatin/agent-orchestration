@@ -4,7 +4,7 @@ How I run coding agents across **Claude Code** and **Codex**: one model orchestr
 
 This repo is my actual setup, three pieces:
 
-- **[`CLAUDE.md`](CLAUDE.md)**: the rules. Who orchestrates, the routing matrix, when to use Codex, the delegation contract.
+- **[`CLAUDE.md`](CLAUDE.md)**: the rules. Who orchestrates, the routing matrix, when to use Codex, the delegation contract, the feature cycle (grill → spec → test-first build/review loop → pre-PR review), token efficiency and the smallest-change quality bar.
 - **[`agents/`](agents)**: 6 fixed-tier subagents for Claude Code (`opus-low/medium/high`, `sonnet-low/medium/high`). The rules route work to them.
 - **One setting** that pins the `opus` alias to the version you expect (see [Install](#install)).
 
@@ -17,7 +17,7 @@ It understands the request, breaks it down, delegates and checks the reports. It
 Start at the lowest tier that fits. If the report comes back weak, move up one step. Never start at the top.
 
 **3. Whoever implemented doesn't review.**
-A different model reviews. For critical work, cross vendors: Claude wrote it → Codex reviews; Codex wrote it → Opus reviews. A second model catches what the first one is blind to.
+A different model reviews. Cross vendors: Claude wrote it → Codex reviews; Codex wrote it → Opus reviews (no Codex? a separate Opus agent reviews). A second model catches what the first one is blind to. The build loop stops when tests are green and no review finding is above Minor, or after 2 rounds, with a report.
 
 ## Routing matrix
 
@@ -29,8 +29,9 @@ A different model reviews. For critical work, cross vendors: Claude wrote it →
 | Multi-file implementation, debugging, refactor | `opus-medium` (`opus-low` if scope is closed) | Terra · medium |
 | Architecture, subtle bugs, concurrency, security, planning | `opus-high` | Terra · high |
 | Large repetitive batch (many files, same change) | `sonnet-low` in parallel | Luna · high / Sol · high |
+| 3D/spatial only (scenes, shaders, Blender/Three.js) | `opus-high` | Astra · medium/high |
 
-Models in my setup: Claude Opus 5.5 and Sonnet 5; Codex `gpt-5.6-terra` (strongest for code), `gpt-5.6-sol` (everyday workhorse), `gpt-5.6-luna` (fast and cheap). Swap in whatever is current; the shape of the matrix is what matters.
+Models in my setup: Claude Opus 5.5 and Sonnet 5; Codex `gpt-5.6-terra` (strongest for code), `gpt-5.6-sol` (everyday workhorse), `gpt-5.6-luna` (fast and cheap), and `gpt-6.3-astra` (priciest) fenced to 3D work only, never a fallback or escalation target. Haiku is banned. Swap in whatever is current; the shape of the matrix is what matters.
 
 ### Claude or Codex?
 
