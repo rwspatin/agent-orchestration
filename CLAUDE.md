@@ -8,15 +8,15 @@ Drop this into `~/.claude/CLAUDE.md` (global) or a project's `CLAUDE.md`. Adjust
 3. **Verify before claiming done.** State failures with their output. Never report "done" for work you haven't exercised.
 
 ## Rule 1 — The main session only orchestrates
-If the main session runs on the most capable model, it **only orchestrates**: understands the request, decomposes it, delegates, checks the reports, and answers the user.
+If the main session runs on your top model (a tier above Opus; in my setup, Fable), it **only orchestrates**: understands the request, decomposes it, delegates, checks the reports, and answers the user.
 - It does not edit/write project files, run builds/tests/migrations, or do long investigations itself. Only the minimum needed for routing (read 1–2 files, `git status`, list a directory).
 - The orchestrator model is never used as a subagent, at any depth: never as `model` in the Agent tool, workflows or agent frontmatter, and never through a `subagent_type` whose model is the orchestrator's.
-- Pin versions: one Opus version and one Sonnet version, never others. Ban any model too weak for your bar from every role (I ban Haiku).
+- Opus = `claude-opus-5-5`, Sonnet = `claude-sonnet-5`; never other versions. Never use Haiku in any role. (Adjust to your models.)
 
 ## Rule 2 — Always delegate with an explicit tier
 A subagent with no model set inherits the parent's model. Therefore:
 - Always use one of these `subagent_type` values: `opus-low`, `opus-medium`, `opus-high`, `sonnet-low`, `sonnet-medium`, `sonnet-high` (fixed model + effort, defined in `~/.claude/agents/`).
-- Generic agent types (`general-purpose`, `Explore`, `Plan`, `fork`) only with `model: "sonnet"` or `model: "opus"` (pin the `opus` alias via `ANTHROPIC_DEFAULT_OPUS_MODEL`, see README).
+- Generic agent types (`general-purpose`, `Explore`, `Plan`, `fork`) only with `model: "sonnet"` or `model: "opus"` (pin the `opus` alias with `env.ANTHROPIC_DEFAULT_OPUS_MODEL` in `settings.json`).
 - In Workflow scripts, every `agent()` call takes an explicit `model`.
 
 ## Routing matrix
@@ -47,24 +47,24 @@ codex exec -m gpt-5.6-luna  -c model_reasoning_effort="low"  -s read-only       
 ```
 - `-s read-only` for analysis/review; `-s workspace-write` to change code. Never `danger-full-access` unless the user asks for it.
 - Long prompt via stdin (`cat prompt.md | codex exec ... -`). Long task: run it in the background and keep orchestrating; parallel Codex tasks get separate repos or worktrees, one writer per working tree.
-- Codex cannot see this conversation, so the prompt carries the whole delegation contract. Name a skill in it when one fits.
+- Codex cannot see this conversation, so the prompt carries the whole delegation contract. Name a skill or prompt file available to Codex when one fits.
 - Review Codex's diff/output before building on it. You own the final quality.
 
 ## Delegation contract (Claude and Codex)
-Every delegated prompt contains: goal, relevant context/files, what **not** to touch, done criteria, verification command, for code-writing tasks the Quality bar's smallest-change rule copied in full (the subagent/Codex can't see this file), and report format (files:lines changed, real verification output, open items).
+Every delegated prompt contains: goal, relevant context/files, what **not** to touch, done criteria, verification command, for code-writing tasks the Quality bar's smallest-change rule copied in full (Codex can't see this file; repeating it also keeps Claude subagents focused), and report format (files:lines changed, real verification output, open items).
 The orchestrator checks the report (`git diff --stat`, test results) before relaying it; anything unverified is reported as unverified.
 
 ## If the main session is not the top model
-A mid-tier main session may execute small tasks directly; the matrix still governs delegation and the bans stay absolute.
+An Opus or Sonnet main session may execute small tasks directly and use every tier in the matrix; Rule 1 does not apply, but Rule 2 and the model bans still do.
 
 ## Feature cycle
 Every non-trivial feature runs this sequence; each step ends on its stated condition.
 1. **Grill**: interrogate the request (e.g. a grilling skill) until no open question is left.
-2. **Spec**: write `docs/specs/<feature>.md` and link it from the issue.
+2. **Spec**: write `docs/specs/<feature>.md` and link it from the issue/PR, if there is one.
 3. **Build loop**: code test-first → run the full suite → review (by a non-implementer) → improve → re-run. Stop when the suite is green **and** no finding is above Minor. After 2 improvement rounds without reaching that, stop and report.
-4. **Pre-PR review** (including a security pass) before opening any PR.
+4. **Pre-PR review**: a non-implementer reviews the full branch diff for correctness and security (secrets, injection, authz). Open the PR only when nothing above Minor is left.
 
-Any bug, failing test or slowness → diagnose (reproduce, find the cause) before touching code. Skills that spawn subagents get an explicit tier (`sonnet-high` for standards/spec review, `opus-high` for hard diagnosis).
+Any bug, failing test or slowness → diagnose (reproduce, find the cause) before touching code. Skills that spawn subagents get an explicit tier (`sonnet-high` for routine review subagents, `opus-high` for hard diagnosis).
 
 ## Token efficiency
 - Prefer dedicated file/search tools over shelling out; batch independent tool calls in one turn.

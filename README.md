@@ -29,7 +29,7 @@ A different model reviews. Cross vendors: Claude wrote it → Codex reviews; Cod
 | Multi-file implementation, debugging, refactor | `opus-medium` (`opus-low` if scope is closed) | Terra · medium |
 | Architecture, subtle bugs, concurrency, security, planning | `opus-high` | Terra · high |
 | Large repetitive batch (many files, same change) | `sonnet-low` in parallel | Luna · high / Sol · high |
-| 3D/spatial only (scenes, shaders, Blender/Three.js) | `opus-high` | Astra · medium/high |
+| 3D/spatial only (scenes, shaders, Blender/Three.js; not 2D UI or styling) | `opus-high` | Astra · medium/high |
 
 Models in my setup: Claude Opus 5.5 and Sonnet 5; Codex `gpt-5.6-terra` (strongest for code), `gpt-5.6-sol` (everyday workhorse), `gpt-5.6-luna` (fast and cheap), and `gpt-6.3-astra` (priciest) fenced to 3D work only, never a fallback or escalation target. Haiku is banned. Swap in whatever is current; the shape of the matrix is what matters.
 
